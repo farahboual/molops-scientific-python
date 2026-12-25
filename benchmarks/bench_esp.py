@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import cProfile
+import platform
 import pstats
 import time
 
 import numpy as np
+import scipy
 
 from molops.potential import Grid3D, compute_esp_naive, compute_esp_vectorized
 
@@ -16,6 +18,12 @@ def main() -> None:
     coords = rng.uniform(-4.0, 4.0, size=(25, 3))
     charges = rng.uniform(-0.8, 0.8, size=(25,))
     grid = Grid3D(origin=(-5.0, -5.0, -5.0), spacing=0.5, shape=(21, 21, 21))
+
+    print(
+        f"Environment: Python {platform.python_version()} | "
+        f"NumPy {np.__version__} | SciPy {scipy.__version__} | "
+        f"{platform.system()} {platform.machine()}"
+    )
 
     t0 = time.perf_counter()
     esp_naive = compute_esp_naive(coords, charges, grid)

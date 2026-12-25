@@ -1,6 +1,6 @@
 # molops — Modular Scientific Python for Molecular Graphs & 3D Fields
 
-[![CI](https://github.com/YOUR_USERNAME/molops-scientific-python/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/molops-scientific-python/actions/workflows/ci.yml)
+[![CI](https://github.com/farahboual/molops-scientific-python/actions/workflows/ci.yml/badge.svg)](https://github.com/farahboual/molops-scientific-python/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -22,9 +22,12 @@ A clean, modular, strictly typed, and benchmarked scientific Python toolkit demo
 ## Visual Demo
 
 ![ESP Slice and Benchmark](docs/assets/esp_and_benchmark.png)
+*Left: 2D electrostatic potential (ESP) contour slice overlaid on formamide's molecular graph (`z = -0.05 Å`). Right: wall-clock runtime comparison between the pure-Python baseline and the vectorized SciPy/NumPy kernel.*
 
 <p align="center">
   <img src="docs/assets/demo_rotation.gif" alt="3D Rotating Molecular Graph Demo" width="460" />
+  <br />
+  <em>360° rotating 3D molecular graph colored by partial atomic charge (RdBu_r scale).</em>
 </p>
 
 Regenerate all figures and run the full end-to-end walkthrough in one command:
@@ -58,14 +61,14 @@ flowchart LR
 
 ## Measured Performance Benchmark
 
-Evaluated on `benchmarks/bench_esp.py` (**9,261 grid points**, **25 atoms**):
+Sample run of `benchmarks/bench_esp.py` (**9,261 grid points**, **25 atoms**, single-thread CPU, Windows / Python 3.13 / SciPy `cdist`):
 
 | Implementation | Runtime | Speedup | Max Abs Error |
 | :--- | ---: | ---: | ---: |
 | Naive Python loop (`compute_esp_naive`) | `0.8040 s` | `1.0×` | baseline |
 | Vectorized SciPy/NumPy (`compute_esp_vectorized`) | `0.0058 s` | **`137.7×`** | `1.78e-15` |
 
-Reproduce locally:
+*Timings depend on CPU, Python, NumPy, and SciPy versions. Run the benchmark locally to print your exact environment details and numbers:*
 
 ```bash
 python benchmarks/bench_esp.py
