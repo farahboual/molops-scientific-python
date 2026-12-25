@@ -61,14 +61,19 @@ flowchart LR
 
 ## Measured Performance Benchmark
 
-Sample run of `benchmarks/bench_esp.py` (**9,261 grid points**, **25 atoms**, single-thread CPU, Windows / Python 3.13 / SciPy `cdist`):
+Evaluated with `benchmarks/bench_esp.py` (**warm-up + 5 repetitions**, median ± std dev, peak memory via `tracemalloc`; Python 3.13.0, NumPy 2.5.5, SciPy 1.15.3, Windows AMD64):
 
-| Implementation | Runtime | Speedup | Max Abs Error |
-| :--- | ---: | ---: | ---: |
-| Naive Python loop (`compute_esp_naive`) | `0.8040 s` | `1.0×` | baseline |
-| Vectorized SciPy/NumPy (`compute_esp_vectorized`) | `0.0058 s` | **`137.7×`** | `1.78e-15` |
+| Grid / System | Kernel | Median Runtime | Peak Memory | Max Abs Error |
+| :--- | :--- | ---: | ---: | ---: |
+| `11³` (1,331 pts, 10 atoms) | Naive loop | `0.0534 s` (±`0.0197 s`) | — | baseline |
+| `11³` (1,331 pts, 10 atoms) | Vectorized | `0.0004 s` (`123.4×`) | `354.7 KiB` | `1.11e-16` |
+| `21³` (9,261 pts, 25 atoms) | Naive loop | `0.5514 s` (±`0.0540 s`) | — | baseline |
+| `21³` (9,261 pts, 25 atoms) | Vectorized | `0.0048 s` (`114.9×`) | `5,716.9 KiB` | `8.88e-16` |
+| `21³` (9,261 pts, 25 atoms) | Chunked (`2048`) | `0.0046 s` | `1,890.7 KiB` | `0.00e+00` vs vec |
+| `41³` (68,921 pts, 60 atoms) | Vectorized | `0.1009 s` (±`0.0052 s`) | `99,075.1 KiB` | baseline |
+| `41³` (68,921 pts, 60 atoms) | Chunked (`2048`) | **`0.0756 s`** (±`0.0058 s`) | **`5,995.0 KiB`** (**16.5× less RAM**) | `5.55e-17` |
 
-*Timings depend on CPU, Python, NumPy, and SciPy versions. Run the benchmark locally to print your exact environment details and numbers:*
+*Timings depend on CPU, Python, NumPy, and SciPy versions. Run locally to print your exact environment details and numbers:*
 
 ```bash
 python benchmarks/bench_esp.py
