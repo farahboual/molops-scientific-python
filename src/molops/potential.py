@@ -15,13 +15,26 @@ class Grid3D:
 
     Attributes:
         origin: ``(3,)`` minimum corner ``(x0, y0, z0)`` in Angstroms.
-        spacing: Grid step size in Angstroms.
-        shape: Number of points ``(nx, ny, nz)`` along each axis.
+        spacing: Strictly positive grid step size in Angstroms.
+        shape: Number of points ``(nx, ny, nz)`` along each axis (all ``>= 1``).
     """
 
     origin: tuple[float, float, float]
     spacing: float
     shape: tuple[int, int, int]
+
+    def __post_init__(self) -> None:
+        if len(self.origin) != 3 or not all(np.isfinite(v) for v in self.origin):
+            raise ValueError(f"origin must contain 3 finite floats; got {self.origin!r}.")
+        if not np.isfinite(self.spacing) or self.spacing <= 0.0:
+            raise ValueError(f"spacing must be a finite positive float; got {self.spacing!r}.")
+        if len(self.shape) != 3 or any(n < 1 for n in self.shape):
+            raise ValueError(f"shape must contain 3 integers >= 1; got {self.shape!r}.")
+
+    @property
+    def num_points(self) -> int:
+        """Total number of grid points ``nx * ny * nz``."""
+        return self.shape[0] * self.shape[1] * self.shape[2]
 
     def points(self) -> NDArray[np.float64]:
         """Return flattened ``(nx * ny * nz, 3)`` grid coordinates."""
@@ -34,6 +47,25 @@ class Grid3D:
         return np.column_stack([gx.ravel(), gy.ravel(), gz.ravel()])
 
 
+def _validate_esp_inputs(
+    coords: NDArray[np.float64],
+    charges: NDArray[np.float64],
+    eps: float,
+) -> None:
+    if coords.ndim != 2 or coords.shape[1] != 3:
+        raise ValueError(f"coords must have shape (N, 3); got {coords.shape}.")
+    if charges.ndim != 1 or charges.shape[0] != coords.shape[0]:
+        raise ValueError(
+            f"charges must have shape ({coords.shape[0]},); got {charges.shape}."
+        )
+    if not np.all(np.isfinite(coords)):
+        raise ValueError("coords must contain only finite values.")
+    if not np.all(np.isfinite(charges)):
+        raise ValueError("charges must contain only finite values.")
+    if not np.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"eps must be a finite positive float; got {eps!r}.")
+
+
 def compute_esp_naive(
     coords: NDArray[np.float64],
     charges: NDArray[np.float64],
@@ -42,15 +74,19 @@ def compute_esp_naive(
 ) -> NDArray[np.float64]:
     """Compute electrostatic potential on ``grid`` using pure-Python loops (baseline).
 
+    Implements the softened Coulomb potential:
+    ``V(r) = sum_i q_i / sqrt(||r - r_i||^2 + eps^2)``.
+
     Args:
         coords: Atomic coordinates of shape ``(N, 3)``.
         charges: Partial atomic charges of shape ``(N,)``.
         grid: Target ``Grid3D`` instance.
-        eps: Softening parameter to avoid division by zero at nuclear positions.
+        eps: Positive softening parameter in Angstroms to avoid singularities.
 
     Returns:
         3D array of shape ``grid.shape``.
     """
+    _validate_esp_inputs(coords, charges, eps)
     pts = grid.points()
     n_pts = pts.shape[0]
     n_atoms = coords.shape[0]
@@ -82,13 +118,58 @@ def compute_esp_vectorized(
         coords: Atomic coordinates of shape ``(N, 3)``.
         charges: Partial atomic charges of shape ``(N,)``.
         grid: Target ``Grid3D`` instance.
-        eps: Softening parameter to avoid division by zero at nuclear positions.
+        eps: Positive softening parameter in Angstroms to avoid singularities.
 
     Returns:
         3D array of shape ``grid.shape``.
     """
+    _validate_esp_inputs(coords, charges, eps)
     pts = grid.points()
+    if coords.shape[0] == 0:
+        return np.zeros(grid.shape, dtype=np.float64)
     dists = cdist(pts, coords, metric="euclidean")
     soft_dists = np.sqrt(dists * dists + eps * eps)
     esp = (1.0 / soft_dists) @ charges
     return np.asarray(esp.reshape(grid.shape), dtype=np.float64)
+
+
+def compute_esp_chunked(
+    coords: NDArray[np.float64],
+    charges: NDArray[np.float64],
+    grid: Grid3D,
+    eps: float = 1e-6,
+    chunk_size: int = 2048,
+) -> NDArray[np.float64]:
+    """Compute ESP in bounded-memory chunks over grid points.
+
+    Avoids allocating the full ``(num_points, num_atoms)`` distance matrix at once,
+    keeping peak memory proportional to ``chunk_size * num_atoms``.
+
+    Args:
+        coords: Atomic coordinates of shape ``(N, 3)``.
+        charges: Partial atomic charges of shape ``(N,)``.
+        grid: Target ``Grid3D`` instance.
+        eps: Positive softening parameter in Angstroms to avoid singularities.
+        chunk_size: Number of grid points processed per block (must be ``>= 1``).
+
+    Returns:
+        3D array of shape ``grid.shape``.
+    """
+    _validate_esp_inputs(coords, charges, eps)
+    if chunk_size < 1:
+        raise ValueError(f"chunk_size must be >= 1; got {chunk_size}.")
+
+    pts = grid.points()
+    n_pts = pts.shape[0]
+    esp = np.zeros(n_pts, dtype=np.float64)
+    if coords.shape[0] == 0:
+        return esp.reshape(grid.shape)
+
+    eps_sq = eps * eps
+    for start in range(0, n_pts, chunk_size):
+        stop = min(start + chunk_size, n_pts)
+        dists = cdist(pts[start:stop], coords, metric="euclidean")
+        soft_dists = np.sqrt(dists * dists + eps_sq)
+        esp[start:stop] = (1.0 / soft_dists) @ charges
+
+    return esp.reshape(grid.shape)

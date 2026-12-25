@@ -107,6 +107,10 @@ class MolecularGraph:
 
     def set_bond(self, i: int, j: int, order: int) -> None:
         """Set the bond order between atoms ``i`` and ``j``."""
+        if not (0 <= i < self.num_atoms) or not (0 <= j < self.num_atoms):
+            raise IndexError(
+                f"Atom indices ({i}, {j}) out of range for graph with {self.num_atoms} atoms."
+            )
         if i == j:
             raise ValueError("Self-loops are not allowed.")
         if order < 0 or order > 3:
