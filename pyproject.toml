@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
-    {name = "Your Name", email = "you@example.com"},
+    {name = "Farah Bouali", email = "farah.bouali@enicar.ucar.tn"},
 ]
 keywords = ["scientific-computing", "molecular-graphs", "numpy", "scipy", "chemoinformatics"]
 classifiers = [
