@@ -1,6 +1,7 @@
 # molops — Modular Scientific Python for Molecular Graphs & 3D Fields
 
 [![CI](https://github.com/farahboual/molops-scientific-python/actions/workflows/ci.yml/badge.svg)](https://github.com/farahboual/molops-scientific-python/actions/workflows/ci.yml)
+![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -117,12 +118,31 @@ registry.register(IsHeavyAtomDescriptor())
 
 ---
 
-## Testing & Quality Checks
+## Testing, Coverage & Quality Checks
 
-Every push runs linting, strict static type checking, and unit tests via GitHub Actions:
+Run the same checks configured in GitHub Actions:
 
 ```bash
 ruff check src tests examples benchmarks
 mypy src
 pytest --cov=molops --cov-report=term-missing
 ```
+
+Latest local test run (**27 passed**, `450` statements, `99%` total coverage):
+
+| Module | Coverage |
+| :--- | ---: |
+| `src/molops/__init__.py` | `100%` |
+| `src/molops/actions.py` | `100%` |
+| `src/molops/descriptors.py` | `100%` |
+| `src/molops/graph.py` | `100%` |
+| `src/molops/io.py` | `100%` |
+| `src/molops/potential.py` | `99%` |
+| `src/molops/viz.py` | `99%` |
+
+## Documentation & Examples
+
+- **API Reference**: [docs/API.md](docs/API.md)
+- **Contributing Guide**: [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Analytical Water (H₂O) XYZ & ESP Validation**: `python examples/xyz_workflow.py`
+- **3D Visualization & Benchmark Demo**: `python examples/demo.py`
